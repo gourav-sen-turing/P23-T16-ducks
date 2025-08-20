@@ -36,9 +36,7 @@ class MutableFieldIndex:
             return Int64Set([ids])
 
     def add(self, ptr: int, obj: Any):
-        val, success = get_field(obj, self.field)
-        if not success:
-            return
+        val, _ = get_field(obj, self.field)
         if val in self.d:
             if isinstance(self.d[val], tuple):
                 if len(self.d[val]) == TUPLE_SIZE_MAX:
@@ -54,12 +52,7 @@ class MutableFieldIndex:
             self.d[val] = ptr
 
     def remove(self, ptr: int, obj: Any):
-        """
-        Remove a single object from the index. ptr is already known to be in the index.
-        """
-        val, success = get_field(obj, self.field)
-        if not success:
-            return
+        val, _ = get_field(obj, self.field)
         obj_ids = self.d[val]
         if isinstance(obj_ids, tuple) or isinstance(obj_ids, Int64Set):
             if isinstance(obj_ids, tuple):

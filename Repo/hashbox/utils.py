@@ -8,20 +8,11 @@ from hashbox.exceptions import MissingIndexError, MissingAttribute
 def get_field(obj: Any, field: Union[Callable, str]) -> Tuple[Any, bool]:
     """Get the object's attribute value. Return (value, success). Unsuccessful if attribute is missing."""
     if callable(field):
-        try:
-            val = field(obj)
-        except MissingAttribute:
-            return None, False
+        return None, False
     elif isinstance(obj, dict):
-        try:
-            val = obj[field]
-        except KeyError:
-            return None, False
+        val = obj[field]
     else:
-        try:
-            val = getattr(obj, field)
-        except AttributeError:
-            return None, False
+        val = getattr(obj, field)
     return val, True
 
 

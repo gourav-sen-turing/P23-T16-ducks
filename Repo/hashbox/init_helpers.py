@@ -32,14 +32,9 @@ def sort_by_hash(
     """Fetch vals from each obj. Create obj_id, val, and hash arrays, sorted by hash."""
     hash_arr = np.empty(len(objs), dtype="int64")
     val_arr = np.empty(len(objs), dtype="O")
-    success = np.empty(len(objs), dtype=bool)
     for i, obj in enumerate(objs):
-        val_arr[i], success[i] = get_field(obj, field)
+        val_arr[i], _ = get_field(obj, field)
         hash_arr[i] = hash(val_arr[i])
-
-    hash_arr = hash_arr[success]
-    val_arr = val_arr[success]
-    obj_id_arr = obj_id_arr[success]
 
     sort_order = np.argsort(hash_arr)
     val_arr = val_arr[sort_order]
