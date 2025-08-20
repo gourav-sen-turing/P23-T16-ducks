@@ -36,7 +36,11 @@ class MutableFieldIndex:
             return Int64Set([ids])
 
     def add(self, ptr: int, obj: Any):
-        val, _ = get_field(obj, self.field)
+        val, has_attr = get_field(obj, self.field)
+        if not has_attr:
+            # Don't index objects that are missing this attribute
+            return
+
         if val in self.d:
             if isinstance(self.d[val], tuple):
                 if len(self.d[val]) == TUPLE_SIZE_MAX:
@@ -52,18 +56,36 @@ class MutableFieldIndex:
             self.d[val] = ptr
 
     def remove(self, ptr: int, obj: Any):
-        val, _ = get_field(obj, self.field)
+        val, has_attr = get_field(obj, self.field)
+        if not has_attr:
+            # Object doesn't have this attribute, so it wasn't indexed
+            return
+
+        if val not in self.d:
+            # Value not in index, object might have been modified
+            raise KeyError(f"Object with value {val} for field {self.field} not found in index")
+
         obj_ids = self.d[val]
         if isinstance(obj_ids, tuple) or isinstance(obj_ids, Int64Set):
             if isinstance(obj_ids, tuple):
+                if ptr not in obj_ids:
+                    raise KeyError(f"Object not found in index for field {self.field}")
                 self.d[val] = tuple(obj_id for obj_id in obj_ids if obj_id != ptr)
                 if len(self.d[val]) == 1:
                     self.d[val] = self.d[val][0]
+                elif len(self.d[val]) == 0:
+                    del self.d[val]
             else:
+                if ptr not in self.d[val]:
+                    raise KeyError(f"Object not found in index for field {self.field}")
                 self.d[val].remove(ptr)
-                if len(self.d[val]) < SET_SIZE_MIN:
+                if len(self.d[val]) < SET_SIZE_MIN and len(self.d[val]) > 0:
                     self.d[val] = tuple(self.d[val])
+                elif len(self.d[val]) == 0:
+                    del self.d[val]
         else:
+            if self.d[val] != ptr:
+                raise KeyError(f"Object not found in index for field {self.field}")
             del self.d[val]
 
     def __len__(self):

@@ -29,12 +29,25 @@ def sort_by_hash(
         obj_id_arr: np.ndarray,
         field: Union[Callable, str]
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Fetch vals from each obj. Create obj_id, val, and hash arrays, sorted by hash."""
-    hash_arr = np.empty(len(objs), dtype="int64")
-    val_arr = np.empty(len(objs), dtype="O")
+    """Fetch vals from each obj. Create obj_id, val, and hash arrays, sorted by hash. Only includes objects that have the attribute."""
+    hash_list = []
+    val_list = []
+    obj_id_list = []
+
     for i, obj in enumerate(objs):
-        val_arr[i], _ = get_field(obj, field)
-        hash_arr[i] = hash(val_arr[i])
+        val, has_attr = get_field(obj, field)
+        if has_attr:
+            val_list.append(val)
+            hash_list.append(hash(val))
+            obj_id_list.append(obj_id_arr[i])
+
+    if not hash_list:
+        # No objects have this attribute
+        return make_empty_array("int64"), make_empty_array("O"), make_empty_array(obj_id_arr.dtype)
+
+    hash_arr = np.array(hash_list, dtype="int64")
+    val_arr = np.array(val_list, dtype="O")
+    obj_id_arr = np.array(obj_id_list, dtype=obj_id_arr.dtype)
 
     sort_order = np.argsort(hash_arr)
     val_arr = val_arr[sort_order]

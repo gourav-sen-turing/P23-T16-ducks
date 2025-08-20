@@ -83,11 +83,10 @@ class HashBox:
 
         # perform 'exclude' query
         if exclude:
-            exc_sets = []
             for field, value in exclude.items():
-                exc_sets.append(self._match_any_of(field, value))
-
-            for exc_set in sorted(exc_sets, key=len, reverse=True):
+                # Get objects that have this field with the excluded value
+                exc_set = self._match_any_of(field, value)
+                # Only exclude objects that actually have the value, not those missing the attribute
                 hits = Int64Set.difference(hits, exc_set)
                 if len(hits) == 0:
                     break

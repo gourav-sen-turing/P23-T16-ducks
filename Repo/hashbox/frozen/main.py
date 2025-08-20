@@ -116,12 +116,10 @@ class FrozenHashBox:
 
         # perform 'exclude' query
         if exclude:
-            exc_arrays = []
             for field, value in exclude.items():
-                exc_arrays.append(self._match_any_of(field, value))
-
-            # subtract each of the exc_arrays, starting with the largest
-            for exc_array in sorted(exc_arrays, key=len, reverse=True):
+                # Get objects that have this field with the excluded value
+                exc_array = self._match_any_of(field, value)
+                # Only exclude objects that actually have the value, not those missing the attribute
                 hits = snp_difference(hits, exc_array)
                 if len(hits) == 0:
                     break
@@ -153,9 +151,7 @@ class FrozenHashBox:
     def __contains__(self, obj):
         obj_id = id(obj)
         idx = bisect_left(self.sorted_obj_ids, obj_id)
-        if idx < 0 or idx >= len(self.sorted_obj_ids):
-            return False
-        return self.sorted_obj_ids[idx] == obj_id
+        return idx < len(self.sorted_obj_ids) and self.sorted_obj_ids[idx] == obj_id
 
     def __iter__(self):
         return iter(self.obj_arr)

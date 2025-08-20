@@ -114,4 +114,6 @@ class FrozenFieldIndex:
 
     def __len__(self):
         tot = sum(len(v) for v in self.val_to_obj_ids.values())
-        return tot + len(self.objs_by_hash.sorted_obj_ids)
+        if self.objs_by_hash is not None:
+            tot += len(self.objs_by_hash.sorted_obj_ids)
+        return tot
