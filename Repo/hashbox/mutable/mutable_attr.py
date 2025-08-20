@@ -36,7 +36,11 @@ class MutableFieldIndex:
             return Int64Set([ids])
 
     def add(self, ptr: int, obj: Any):
-        val, _ = get_field(obj, self.field)
+        val, has_attr = get_field(obj, self.field)
+        if not has_attr:
+            # Object doesn't have this attribute, don't index it
+            return
+
         if val in self.d:
             if isinstance(self.d[val], tuple):
                 if len(self.d[val]) == TUPLE_SIZE_MAX:
@@ -52,17 +56,30 @@ class MutableFieldIndex:
             self.d[val] = ptr
 
     def remove(self, ptr: int, obj: Any):
-        val, _ = get_field(obj, self.field)
+        val, has_attr = get_field(obj, self.field)
+        if not has_attr:
+            # Object doesn't have this attribute, nothing to remove
+            return
+
+        if val not in self.d:
+            # Object has the attribute but value not found in index - this indicates a stale object
+            raise KeyError(f"Object with attribute value {val} not found in index")
+
         obj_ids = self.d[val]
         if isinstance(obj_ids, tuple) or isinstance(obj_ids, Int64Set):
             if isinstance(obj_ids, tuple):
                 self.d[val] = tuple(obj_id for obj_id in obj_ids if obj_id != ptr)
                 if len(self.d[val]) == 1:
                     self.d[val] = self.d[val][0]
+                elif len(self.d[val]) == 0:
+                    del self.d[val]
             else:
                 self.d[val].remove(ptr)
                 if len(self.d[val]) < SET_SIZE_MIN:
-                    self.d[val] = tuple(self.d[val])
+                    if len(self.d[val]) == 0:
+                        del self.d[val]
+                    else:
+                        self.d[val] = tuple(self.d[val])
         else:
             del self.d[val]
 

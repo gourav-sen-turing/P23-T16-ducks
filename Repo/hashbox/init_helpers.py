@@ -29,18 +29,36 @@ def sort_by_hash(
         obj_id_arr: np.ndarray,
         field: Union[Callable, str]
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Fetch vals from each obj. Create obj_id, val, and hash arrays, sorted by hash."""
-    hash_arr = np.empty(len(objs), dtype="int64")
-    val_arr = np.empty(len(objs), dtype="O")
+    """Fetch vals from each obj. Create obj_id, val, and hash arrays, sorted by hash. Only includes objects that have the attribute."""
+    # First pass: filter objects that have the attribute
+    valid_indices = []
+    valid_vals = []
+
     for i, obj in enumerate(objs):
-        val_arr[i], _ = get_field(obj, field)
-        hash_arr[i] = hash(val_arr[i])
+        val, has_attr = get_field(obj, field)
+        if has_attr:
+            valid_indices.append(i)
+            valid_vals.append(val)
+
+    if not valid_indices:
+        # No objects have this attribute, return empty arrays
+        return (make_empty_array('int64'), make_empty_array('O'), make_empty_array(obj_id_arr.dtype.name))
+
+    # Create arrays for valid objects only
+    hash_arr = np.empty(len(valid_indices), dtype="int64")
+    val_arr = np.empty(len(valid_indices), dtype="O")
+    filtered_obj_id_arr = np.empty(len(valid_indices), dtype=obj_id_arr.dtype)
+
+    for i, (orig_idx, val) in enumerate(zip(valid_indices, valid_vals)):
+        val_arr[i] = val
+        hash_arr[i] = hash(val)
+        filtered_obj_id_arr[i] = obj_id_arr[orig_idx]
 
     sort_order = np.argsort(hash_arr)
     val_arr = val_arr[sort_order]
-    obj_id_arr = obj_id_arr[sort_order]
+    filtered_obj_id_arr = filtered_obj_id_arr[sort_order]
     hash_arr = hash_arr[sort_order]
-    return hash_arr, val_arr, obj_id_arr
+    return hash_arr, val_arr, filtered_obj_id_arr
 
 
 def group_by_val(hash_arr: np.ndarray, val_arr: np.ndarray, obj_id_arr: np.ndarray):
